@@ -15,5 +15,8 @@ out/
 .vscode-server/
 
 .DS_Store
-.vscode/
 guid/
+
+# Personal VS Code state (per-developer launch configs etc.).
+# Shared workspace config (tasks.json, settings.json, extensions.json) IS tracked.
+.vscode/launch.json

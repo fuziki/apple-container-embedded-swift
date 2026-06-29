@@ -1,0 +1,13 @@
+{
+  // This is a CMake (compile_commands.json) project, not a SwiftPM package, so
+  // disable SwiftPM auto-resolve to avoid the Swift extension looking for a
+  // Package.swift. Diagnostics come from the compile_commands.json that the
+  // Configure task generates and symlinks to the workspace root.
+  "swift.disableAutoResolve": true,
+
+  // Background indexing improves cross-file navigation once a build has run.
+  "swift.backgroundIndexing": true,
+
+  // Keep the build shortcut bound to our task.
+  "task.allowAutomaticTasks": "on"
+}

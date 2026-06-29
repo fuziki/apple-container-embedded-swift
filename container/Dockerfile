@@ -24,8 +24,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN pip3 install --break-system-packages cmake
 
 # Pico SDK baked into the IMAGE (not the mounted repo) so the host stays clean.
-# Pin to a release tag for real projects.
-RUN git clone --depth 1 https://github.com/raspberrypi/pico-sdk.git /opt/pico-sdk \
+# Pinned to a release tag — bump deliberately, not on every image rebuild.
+ARG PICO_SDK_TAG=2.1.0
+RUN git clone --depth 1 --branch ${PICO_SDK_TAG} https://github.com/raspberrypi/pico-sdk.git /opt/pico-sdk \
     && cd /opt/pico-sdk && git submodule update --init
 ENV PICO_SDK_PATH=/opt/pico-sdk
 RUN echo "PICO_SDK_PATH=/opt/pico-sdk" >> /etc/environment
