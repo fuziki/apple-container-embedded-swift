@@ -1,0 +1,19 @@
+# CMake build output (generated inside the container)
+firmware/build/
+
+# compile_commands.json symlink generated at workspace root by configure.sh
+/compile_commands.json
+
+# Firmware artifacts
+out/
+*.uf2
+*.elf
+*.bin
+*.hex
+
+# Editor server state
+.vscode-server/
+
+.DS_Store
+.vscode/
+guid/
