@@ -1,0 +1,89 @@
+# Embedded Swift dev container for ESP32 RISC-V chips (ESP32-C3 / ESP32-C6).
+# Self-contained: ESP-IDF + Swift nightly + sshd. The host installs none of this.
+# VS Code connects in via Remote-SSH and runs everything (editor server,
+# sourcekit-lsp, idf.py, swiftc) INSIDE this container.
+#
+# IMPORTANT: Embedded Swift only supports the RISC-V ESP32 chips (C3, C6, H2, P4).
+# The Xtensa chips (ESP32 / S2 / S3) are NOT supported because LLVM lacks an
+# Xtensa backend. This image installs toolchains for the RISC-V targets only.
+#
+# Base = the official ESP-IDF image (ESP-IDF + CMake + ninja + RISC-V GCC +
+# Python venv all preconfigured). We layer a nightly Swift toolchain on top:
+# Embedded Swift is not in release toolchains, so a Development Snapshot is
+# required, and the idf_swift component expects `swiftc` on PATH.
+
+ARG IDF_VERSION=release-v5.5
+FROM espressif/idf:${IDF_VERSION}
+
+# Limit installed chip toolchains to the RISC-V targets Embedded Swift supports.
+# (The base image ships toolchains for all targets; we don't strip those here,
+# but we never set-target an Xtensa chip — see scripts/configure.sh.)
+
+# --- System packages: sshd for Remote-SSH, plus basics for fetching Swift. ---
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        openssh-server \
+        curl wget ca-certificates gnupg \
+        libpython3-dev \
+        libncurses-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Swift nightly (Development Snapshot) toolchain. ---
+# Embedded Swift support lives only in nightly snapshots. We install into
+# /opt/swift and put it first on PATH so `swiftc` resolves to it. Bump
+# SWIFT_SNAPSHOT deliberately; pin it so image rebuilds are reproducible.
+#
+# The snapshot tarball is for Ubuntu 22.04 (jammy), which matches the ESP-IDF
+# image's base. If you bump IDF_VERSION to an image on a different Ubuntu
+# release, update the SWIFT_PLATFORM/url accordingly.
+ARG SWIFT_SNAPSHOT=swift-DEVELOPMENT-SNAPSHOT-2026-01-15-a
+ARG SWIFT_PLATFORM=ubuntu22.04
+ARG SWIFT_PLATFORM_DIR=ubuntu2204
+RUN set -eux; \
+    arch="$(uname -m)"; \
+    case "$arch" in \
+        x86_64)  swift_arch="" ;; \
+        aarch64) swift_arch="-aarch64" ;; \
+        *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+    esac; \
+    url="https://download.swift.org/development/${SWIFT_PLATFORM_DIR}${swift_arch:+-aarch64}/${SWIFT_SNAPSHOT}/${SWIFT_SNAPSHOT}-${SWIFT_PLATFORM}${swift_arch}.tar.gz"; \
+    echo "Downloading $url"; \
+    mkdir -p /opt/swift; \
+    curl -fSL "$url" -o /tmp/swift.tar.gz; \
+    tar -xzf /tmp/swift.tar.gz -C /opt/swift --strip-components=1; \
+    rm /tmp/swift.tar.gz; \
+    /opt/swift/usr/bin/swiftc --version
+ENV PATH=/opt/swift/usr/bin:${PATH}
+
+# Make Swift visible to non-login shells / VS Code tasks too.
+RUN echo 'export PATH=/opt/swift/usr/bin:$PATH' > /etc/profile.d/swift.sh
+
+# --- SSH server for VS Code Remote-SSH ---
+# Connected via:  ProxyCommand container exec -i <name> /usr/sbin/sshd -i
+# i.e. sshd in inetd mode over the exec pipe — no TCP port, no container IP.
+# Root login by key only (matches the mount's root-owned files; avoids uid mismatch).
+RUN mkdir -p /var/run/sshd /root/.ssh \
+    && chmod 700 /root/.ssh \
+    && ssh-keygen -A \
+    && printf '%s\n' \
+        'PermitRootLogin prohibit-password' \
+        'PubkeyAuthentication yes' \
+        'PasswordAuthentication no' \
+        'AuthorizedKeysFile .ssh/authorized_keys' \
+        'Subsystem sftp /usr/lib/openssh/sftp-server' \
+        > /etc/ssh/sshd_config.d/esp32-dev.conf
+
+# The ESP-IDF base image uses an ENTRYPOINT that activates the IDF environment.
+# Remote-SSH bypasses ENTRYPOINT (it execs sshd directly), so we make IDF
+# available to interactive/login shells by sourcing export.sh from profile.d.
+# IDF_PATH is already set by the base image.
+RUN printf '%s\n' \
+        '# Activate ESP-IDF for interactive shells (VS Code terminals, SSH).' \
+        'if [ -n "$IDF_PATH" ] && [ -f "$IDF_PATH/export.sh" ]; then' \
+        '    . "$IDF_PATH/export.sh" >/dev/null 2>&1 || true' \
+        'fi' \
+        > /etc/profile.d/idf.sh
+
+# Mark the mounted workspace as a safe git directory (root-owned mount).
+RUN git config --global --add safe.directory /work
+
+WORKDIR /work

@@ -9,7 +9,7 @@
 #
 # Modifications:
 #   - Target name `swift-blinky` -> `swift-app`, module `swift_blinky` -> `swift_app`
-#   - Source file at ../Sources/Application/Main.swift (out-of-tree layout)
+#   - Source file at ../../Sources/Pico/Main.swift (out-of-tree layout)
 #   - Removed hardware_uart from link libraries (not used)
 #   - CMAKE_EXPORT_COMPILE_COMMANDS forced ON (consumed by sourcekit-lsp via the
 #     compile_commands.json symlink that scripts/configure.sh creates)
@@ -47,7 +47,7 @@ endif()
 
 add_executable(swift-app
     # Source files:
-    ${CMAKE_CURRENT_LIST_DIR}/../Sources/Application/Main.swift
+    ${CMAKE_CURRENT_LIST_DIR}/../../Sources/Pico/Main.swift
 )
 
 set_target_properties(swift-app PROPERTIES LINKER_LANGUAGE CXX)

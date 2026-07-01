@@ -1,6 +1,8 @@
 {
   // These tasks run INSIDE the container (VS Code is connected via Remote-SSH),
   // so they are plain shell commands — no `container exec` wrapper needed here.
+  // configure.sh / build-firmware.sh auto-detect the target (pico vs esp32)
+  // from the container environment, so the same tasks work in both containers.
   "version": "2.0.0",
   "tasks": [
     {
@@ -19,6 +21,16 @@
       // $gcc catches C / linker / assembler errors. Swift errors are surfaced
       // live by sourcekit-lsp, so they are not duplicated here.
       "problemMatcher": ["$gcc"]
+    },
+    {
+      // ESP32 only: serve www/ (esp-web-tools page + manifest + binaries) on
+      // port 8000, which the esp32-dev container publishes to the host.
+      "label": "Serve firmware (ESP32)",
+      "type": "shell",
+      "command": "bash scripts/serve-esp32.sh",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": []
     }
   ]
 }

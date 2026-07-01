@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Embedded Swift Firmware Installer</title>
+
+    <!--
+      esp-web-tools is loaded straight from a CDN, not vendored into this repo.
+      It runs entirely in the browser: when you click INSTALL it asks for a
+      serial port (Web Serial API), reads the binaries listed in manifest.json
+      over HTTP from this same server, and flashes them to the ESP32 via the
+      esptool-js protocol. After flashing it can open a serial log console.
+
+      Requires Chrome or Edge (Web Serial API). Firefox/Safari are unsupported.
+    -->
+    <script
+      type="module"
+      src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"
+    ></script>
+
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #1c1c1c;
+        --muted: #666;
+        --bg: #fafafa;
+        --card: #fff;
+        --border: #e2e2e2;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #e8e8e8;
+          --muted: #9a9a9a;
+          --bg: #161616;
+          --card: #1f1f1f;
+          --border: #333;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        line-height: 1.5;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 2.5rem;
+        max-width: 30rem;
+        margin: 1.5rem;
+        text-align: center;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        color: var(--muted);
+        margin: 0.5rem 0;
+        font-size: 0.95rem;
+      }
+      .install-row {
+        margin: 1.75rem 0 0.5rem;
+      }
+      code {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+          monospace;
+        font-size: 0.85em;
+        background: color-mix(in srgb, var(--fg) 8%, transparent);
+        padding: 0.1em 0.4em;
+        border-radius: 4px;
+      }
+      .hint {
+        font-size: 0.8rem;
+        margin-top: 1.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Embedded Swift Firmware</h1>
+      <p>
+        Connect your ESP32 (RISC-V: C3 / C6 / H2 / P4) over USB, then click
+        Install. The flasher and the serial log both run in your browser.
+      </p>
+
+      <div class="install-row">
+        <esp-web-install-button manifest="manifest.json">
+          <button slot="activate">Install firmware</button>
+          <span slot="unsupported">
+            Your browser doesn't support Web Serial. Use Chrome or Edge.
+          </span>
+          <span slot="not-allowed">
+            Web Serial needs a secure context. Use
+            <code>http://localhost</code> or HTTPS.
+          </span>
+        </esp-web-install-button>
+      </div>
+
+      <p class="hint">
+        After installing, choose <strong>Logs &amp; Console</strong> in the
+        dialog to watch <code>print()</code> output over serial.
+      </p>
+    </div>
+  </body>
+</html>

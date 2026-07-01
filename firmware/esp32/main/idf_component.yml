@@ -1,0 +1,5 @@
+## IDF Component Manager manifest for the "main" component.
+## Pulls in espressif/idf_swift, which provides idf_component_register_swift()
+## and the Embedded Swift build integration.
+dependencies:
+  espressif/idf_swift: "^1.0.0"
